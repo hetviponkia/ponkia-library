@@ -1,6 +1,8 @@
-import './assets/main.css'
+import 'bootstrap/dist/css/bootstrap.min.css'
+//import './assets/main.css'
+//import './style.css'
 
 import { createApp } from 'vue'
-import JSON from './components/JSON.vue'
+import App from './App.vue'
 
-createApp(JSON).mount('#app')
+createApp(App).mount('#app')
