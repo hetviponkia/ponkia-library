@@ -7,11 +7,19 @@
           <div class="row row-cols-1 row-cols-sm-2 g-3 mb-3">
             <div class="col">
               <label for="username" class="form-label">Username</label>
-              <input type="text" class="form-control" id="username" required v-model="formData.username">
+              <input type="text" class="form-control" id="username" 
+              @blur="() => validateName(true)"
+              @input="() => validateName(false)"
+              v-model="formData.username">
+              <div v-if="errors.username" class="text-danger">{{ errors.username }}</div>
             </div>
             <div class="col">
               <label for="password" class="form-label">Password</label>
-              <input type="password" class="form-control" id="password" minlength="4" maxlength="10" pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{4,10}$" title="At least 1 uppercase, 1 lowercase and 1 special character and 4–10 characters long." v-model="formData.password">
+              <input type="password" class="form-control" id="password" 
+              @blur="() => validatePassword(true)" 
+              @input="() => validatePassword(false)" 
+              v-model="formData.password"/>
+              <div v-if="errors.password" class="text-danger">{{ errors.password }}</div>
             </div>
           </div>
           <div class="col d-flex align-items-center">
@@ -19,49 +27,54 @@
               <div class="form-check">
                 <input type="checkbox" class="form-check-input" id="isAustralian" v-model="formData.isAustralian">
                 <label class="form-check-label" for="isAustralian">Australian Resident?</label>
+                <div v-if="errors.resident" class="text-danger">{{ errors.resident }}</div>
               </div>
             </div>
             <div class="col">
               <label for="gender" class="form-label">Gender</label>
-              <select class="form-select" id="gender" required v-model="formData.gender">
-                <option value="" disabled selected>Select your gender</option>
+              <select class="form-select" id="gender"
+              v-model="formData.gender"
+              @blur="() => validateGender(true)"
+              @change="() => validateGender(false)">
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
               </select>
+              <div v-if="errors.gender" class="text-danger">{{ errors.gender }}</div>
             </div>
           </div>
           <div class="col-12">
             <label for="reason" class="form-label">Reason for joining</label>
-            <textarea class="form-control" id="reason" rows="3" required minlength="10" maxlength="200" title="Please enter at least 10 characters (max 200)." v-model="formData.reason"></textarea>
+            <textarea class="form-control" id="reason" rows="3"
+            v-model="formData.reason"
+            @blur="() => validateReason(true)"
+            @input="() => validateReason(false)"></textarea>
+            <div v-if="errors.reason" class="text-danger">{{ errors.reason }}</div>
           </div>
           <div class="text-center">
             <button type="submit" class="btn btn-primary me-2">Submit</button>
-            <button type="button" class="btn btn-secondary" @click="clearForm">Clear</button>
+            <button type="button" class="btn btn-secondary" @click="clearForm(true)">Clear</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 
-  <div class="row mt-5" v-if="submittedCards.length">
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
-      <div class="col" v-for="(card, index) in submittedCards" :key="index">
-        <div class="card h-100">
-          <div class="card-header">
-            User Information
-          </div>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item">Username: {{ card.username }}</li>
-            <li class="list-group-item">Password: {{ card.password }}</li>
-            <li class="list-group-item">Australian Resident: {{ card.isAustralian ? 'Yes' : 'No' }}</li>
-            <li class="list-group-item">Gender: {{ card.gender }}</li>
-            <li class="list-group-item">Reason: {{ card.reason }}</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
+  <DataTable v-if="submittedCards.length"
+           :value="submittedCards"
+           class="mt-5"
+           tableStyle="min-width: 50rem">
+  <Column field="username" header="Username" />
+  <Column field="password" header="Password" />
+  <Column header="Australian Resident">
+    <template #body="{ data }">
+      {{ data.isAustralian ? 'Yes' : 'No' }}
+    </template>
+  </Column>
+  <Column field="gender" header="Gender" />
+  <Column field="reason" header="Reason for joining" />
+</DataTable>
+
 
 
 </template>
@@ -69,7 +82,8 @@
 
 <script setup>
     import { ref } from 'vue';
-  
+    import DataTable from 'primevue/datatable';
+    import Column from 'primevue/column';
     const formData = ref({
         username: '',
         password: '',
@@ -81,15 +95,87 @@
     const submittedCards = ref([]);
 
     const submitForm = () => {
+      validateName(true);
+      validatePassword(true)
+      validateGender(true);
+      validateReason(true);
+      if (!errors.value.username && 
+          !errors.value.password && 
+          !errors.value.resident &&
+          !errors.value.gender &&
+          !errors.value.reason){
         submittedCards.value.push({
             ...formData.value
-        });
+          });
+        clearForm();
+      }
     };
 
-    const clearForm = () => {
-        submittedCards.value = [];
-        formData.value = { username: '', password: '', isAustralian: false, reason: '', gender: '' };
+
+    const clearForm = (wipeCards = false) => {
+    formData.value = { username: '', password: '', isAustralian: false, reason: '', gender: '' };
+    errors.value = { username: null, password: null, resident: null, gender: null, reason: null };
+    if (wipeCards) submittedCards.value = [];
     };
+
+    const errors = ref({
+      username : null,
+      password : null,
+      resident : null,
+      gender : null,
+      reason : null,
+    });
+
+    const validateName = (blur) => {
+      if (formData.value.username.length < 3) {
+        if (blur) errors.value.username = "Name must be at least 3 characters";
+      }
+      else{
+        errors.value.username = null;
+      }
+    }; 
+
+    const validatePassword = (blur) => {
+    const password = formData.value.password;
+    const minLength = 8;
+    const hasUppercase = /[A-Z]/.test(password);
+    const hasLowercase = /[a-z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+    if (password.length < minLength) {
+      if (blur) errors.value.password = `Password must be at least ${minLength} characters long.`;
+    } else if (!hasUppercase) {
+      if (blur) errors.value.password = "Password must contain at least one uppercase letter.";
+    } else if (!hasLowercase) {
+      if (blur) errors.value.password = "Password must contain at least one lowercase letter.";
+    } else if (!hasNumber) {
+      if (blur) errors.value.password = "Password must contain at least one number.";
+    } else if (!hasSpecialChar) {
+      if (blur) errors.value.password = "Password must contain at least one special character.";
+    } else {
+      errors.value.password = null;
+    }
+  };
+
+const validateGender = (blur) => {
+  if (!formData.value.gender) {
+    if (blur) errors.value.gender = "Please select your gender.";
+  } else {
+    errors.value.gender = null;
+  }
+};
+
+const validateReason = (blur) => {
+  const txt = (formData.value.reason || "").trim();
+  if (txt.length < 4) {
+    if (blur) errors.value.reason = "Reason must be at least 10 characters.";
+  } else {
+    errors.value.reason = null;
+  }
+};
+
+
 </script>
 
 <style scoped>
