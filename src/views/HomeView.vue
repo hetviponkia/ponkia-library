@@ -208,9 +208,8 @@ const validateReason = (blur) => {
 const friendMsg = ref('')
 
 const onReasonInput = () => {
-  validateReason(false)   // keep your existing validation
+  validateReason(false)   
   const txt = formData.value.reason || ''
-  // shows for 'friend' or 'friends' (case-insensitive)
   friendMsg.value = /\bfriends?\b/i.test(txt) ? 'Great to have a friend' : ''
 }
 
