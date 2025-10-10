@@ -30,12 +30,12 @@ const username = ref('')
 const password = ref('')
 const err = ref(false)
 
-const onSubmit = () => {
-  err.value = false
-  if (login(username.value, password.value)) {
-    router.push(route.query.redirect || '/about')
-  } else {
-    err.value = true
+const onSubmit = async () => {
+  try {
+    await login(email.value, password.value)   // await the async call
+    router.push(route.query.redirect || '/')
+  } catch (e) {
+    err.value = e?.message || 'Invalid credentials.'
   }
 }
 </script>
